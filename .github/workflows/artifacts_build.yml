@@ -88,7 +88,7 @@ jobs:
           CIBW_REPAIR_WHEEL_COMMAND_WINDOWS:
             delvewheel repair
               --add-path C:/Users/runneradmin/vcpkg/installed/x64-windows/bin
-              -w {dest_dir}
+              -w {dest_dir} -v
               {wheel}
           # fails if a DLL the extension needs is missing from the wheel
           CIBW_TEST_COMMAND: python -c "import npyodbc"
@@ -140,7 +140,7 @@ jobs:
           CIBW_REPAIR_WHEEL_COMMAND_WINDOWS:
             delvewheel repair
               --add-path C:/Users/runneradmin/vcpkg/installed/arm64-windows/bin
-              -w {dest_dir}
+              -w {dest_dir} -v
               {wheel}
           # fails if a DLL the extension needs is missing from the wheel
           CIBW_TEST_COMMAND: python -c "import npyodbc"
