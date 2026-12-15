@@ -84,6 +84,14 @@ jobs:
             PYTHONUTF8=1
             PKG_CONFIG='C:/Users/runneradmin/vcpkg/installed/x64-windows/tools/pkgconf/pkgconf.exe'
             PKG_CONFIG_PATH='C:/Users/runneradmin/vcpkg/installed/x64-windows/lib/pkgconfig/'
+          # bundle the ICU DLLs from vcpkg; delvewheel leaves out system DLLs such as ODBC32.dll
+          CIBW_REPAIR_WHEEL_COMMAND_WINDOWS:
+            delvewheel repair
+              --add-path C:/Users/runneradmin/vcpkg/installed/x64-windows/bin
+              -w {dest_dir}
+              {wheel}
+          # fails if a DLL the extension needs is missing from the wheel
+          CIBW_TEST_COMMAND: python -c "import npyodbc"
 
       - name: Upload wheels
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -128,6 +136,14 @@ jobs:
             PYTHONUTF8=1
             PKG_CONFIG='C:/Users/runneradmin/vcpkg/installed/arm64-windows/tools/pkgconf/pkgconf.exe'
             PKG_CONFIG_PATH='C:/Users/runneradmin/vcpkg/installed/arm64-windows/lib/pkgconfig/'
+          # bundle the ICU DLLs from vcpkg; delvewheel leaves out system DLLs such as ODBC32.dll
+          CIBW_REPAIR_WHEEL_COMMAND_WINDOWS:
+            delvewheel repair
+              --add-path C:/Users/runneradmin/vcpkg/installed/arm64-windows/bin
+              -w {dest_dir}
+              {wheel}
+          # fails if a DLL the extension needs is missing from the wheel
+          CIBW_TEST_COMMAND: python -c "import npyodbc"
 
       - name: Upload wheels
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
