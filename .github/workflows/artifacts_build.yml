@@ -73,6 +73,8 @@ jobs:
         shell: bash
         run: |
           vcpkg install icu pkgconf
+          # the default `delvewheel repair` looks on PATH for the ICU DLLs to bundle
+          echo 'C:\Users\runneradmin\vcpkg\installed\x64-windows\bin' >> "$GITHUB_PATH"
 
       - name: Build wheels
         uses: pypa/cibuildwheel@f9b966cfadf4109556cadc5bb39ddb72d0ce664e # v4.3.5
@@ -84,12 +86,6 @@ jobs:
             PYTHONUTF8=1
             PKG_CONFIG='C:/Users/runneradmin/vcpkg/installed/x64-windows/tools/pkgconf/pkgconf.exe'
             PKG_CONFIG_PATH='C:/Users/runneradmin/vcpkg/installed/x64-windows/lib/pkgconfig/'
-          # bundle the ICU DLLs from vcpkg; delvewheel leaves out system DLLs such as ODBC32.dll
-          CIBW_REPAIR_WHEEL_COMMAND_WINDOWS:
-            delvewheel repair
-              --add-path C:/Users/runneradmin/vcpkg/installed/x64-windows/bin
-              -w {dest_dir} -v
-              {wheel}
           # fails if a DLL the extension needs is missing from the wheel
           CIBW_TEST_COMMAND: python -c "import npyodbc"
 
@@ -125,6 +121,8 @@ jobs:
         shell: bash
         run: |
           vcpkg install icu pkgconf
+          # the default `delvewheel repair` looks on PATH for the ICU DLLs to bundle
+          echo 'C:\Users\runneradmin\vcpkg\installed\arm64-windows\bin' >> "$GITHUB_PATH"
 
       - name: Build wheels
         uses: pypa/cibuildwheel@f9b966cfadf4109556cadc5bb39ddb72d0ce664e # v4.3.5
@@ -136,12 +134,6 @@ jobs:
             PYTHONUTF8=1
             PKG_CONFIG='C:/Users/runneradmin/vcpkg/installed/arm64-windows/tools/pkgconf/pkgconf.exe'
             PKG_CONFIG_PATH='C:/Users/runneradmin/vcpkg/installed/arm64-windows/lib/pkgconfig/'
-          # bundle the ICU DLLs from vcpkg; delvewheel leaves out system DLLs such as ODBC32.dll
-          CIBW_REPAIR_WHEEL_COMMAND_WINDOWS:
-            delvewheel repair
-              --add-path C:/Users/runneradmin/vcpkg/installed/arm64-windows/bin
-              -w {dest_dir} -v
-              {wheel}
           # fails if a DLL the extension needs is missing from the wheel
           CIBW_TEST_COMMAND: python -c "import npyodbc"
 
