@@ -1722,11 +1722,14 @@ Cursor_fetchdictarray(PyObject *self, PyObject *args, PyObject *kwargs)
     if (!numpy) {
         return NULL;
     }
-    Cursor *cursor = Cursor_Validate(self, CURSOR_REQUIRE_RESULTS | CURSOR_RAISE_ERROR);
-    if (!cursor) {
+    // pyodbc's Cursor_Validate is static. skip(0) runs it with CURSOR_REQUIRE_RESULTS and does not fetch.
+    PyObject *skipped = PyObject_CallMethod(self, "skip", "i", 0);
+    if (!skipped) {
         Py_DECREF(numpy);
         return NULL;
     }
+    Py_DECREF(skipped);
+    Cursor *cursor = (Cursor *)self;
 
     Py_ssize_t nrows = -1;
     const char *null_suffix = NULL;
