@@ -85,7 +85,9 @@ jobs:
           branch="update-pyodbc-$VERSION"
           # On a schedule, a closed PR means that maintainers skipped this release
           if [ "$GITHUB_EVENT_NAME" = schedule ]; then state=all; else state=open; fi
-          existing=$(gh pr list --head "$branch" --state "$state" --json url --jq '.[].url')
+          # --head also matches a branch of that name in a fork
+          existing=$(gh pr list --head "$branch" --state "$state" --json url,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository | not) | .url')
           if [ -n "$existing" ]; then
             echo "pyodbc $VERSION already has a PR: $existing"
             exit 0
