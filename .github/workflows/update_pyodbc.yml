@@ -57,6 +57,7 @@ jobs:
           SHA: ${{ steps.release.outputs.sha }}
         run: |
           old_version=$(sed -n -E 's/^# ([0-9.]+)$/\1/p' subprojects/pyodbc.wrap)
+          old_sha=$(sed -n -E 's/^revision = ([0-9a-f]{40})$/\1/p' subprojects/pyodbc.wrap)
           sed -i -E \
             -e "s/^# [0-9.]+$/# $VERSION/" \
             -e "s/^revision = [0-9a-f]{40}$/revision = $SHA/" \
@@ -71,8 +72,11 @@ jobs:
             echo "pyodbc is already at $VERSION"
           else
             git diff
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "old-version=$old_version" >> "$GITHUB_OUTPUT"
+            {
+              echo "changed=true"
+              echo "old-version=$old_version"
+              echo "old-sha=$old_sha"
+            } >> "$GITHUB_OUTPUT"
           fi
 
       - name: Open the PR
@@ -80,7 +84,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.release.outputs.version }}
+          SHA: ${{ steps.release.outputs.sha }}
           OLD_VERSION: ${{ steps.pin.outputs.old-version }}
+          OLD_SHA: ${{ steps.pin.outputs.old-sha }}
         run: |
           branch="update-pyodbc-$VERSION"
           # On a schedule, a closed PR means that maintainers skipped this release
@@ -97,8 +103,9 @@ jobs:
           git switch -c "$branch"
           git commit -am "Update pyodbc to $VERSION"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
+          # The diff link names the pinned commits, because upstream can move a tag
           gh pr create --base "$GITHUB_REF_NAME" --head "$branch" --title "Update pyodbc to $VERSION" --body-file - <<EOF
-          Updates pyodbc from $OLD_VERSION to [$VERSION](https://github.com/mkleehammer/pyodbc/releases/tag/$VERSION) ([diff](https://github.com/mkleehammer/pyodbc/compare/$OLD_VERSION...$VERSION)).
+          Updates pyodbc from $OLD_VERSION to [$VERSION](https://github.com/mkleehammer/pyodbc/releases/tag/$VERSION) ([diff](https://github.com/mkleehammer/pyodbc/compare/$OLD_SHA...$SHA)).
 
           When the build fails because a patch in \`subprojects/packagefiles/patches\` no longer applies, update that patch on this branch.
           EOF
