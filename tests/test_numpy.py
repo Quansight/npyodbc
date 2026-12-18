@@ -70,6 +70,35 @@ def test_cursor_fetchdictarray_method_exists():
     assert hasattr(npyodbc.Cursor, 'fetchdictarray')
 
 
+def cursor_in_state(state: str) -> npyodbc.Cursor:
+    """Return a cursor in the given state.
+
+    The cursor has its own connection, so closing it does not affect other tests.
+    """
+    connection = npyodbc.connect("Driver=SQLite3;Database=:memory:;Charset=UTF8")
+    cursor = connection.cursor()
+    if state != "no results":
+        cursor.execute("SELECT 1;")
+    if state == "closed cursor":
+        cursor.close()
+    if state == "closed connection":
+        connection.close()
+    return cursor
+
+
+@pytest.mark.sqlite
+@pytest.mark.parametrize("state", ["no results", "closed cursor", "closed connection"])
+def test_fetchdictarray_raises_like_fetchone(state):
+    """Test that fetchdictarray raises the same error as fetchone."""
+    with pytest.raises(npyodbc.ProgrammingError) as expected:
+        cursor_in_state(state).fetchone()
+
+    with pytest.raises(npyodbc.ProgrammingError) as actual:
+        cursor_in_state(state).fetchdictarray()
+
+    assert str(actual.value) == str(expected.value)
+
+
 @pytest.mark.sqlite
 @settings(deadline=None)
 @given(

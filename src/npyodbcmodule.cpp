@@ -7,6 +7,7 @@
 #include "connection.h"
 #include "pyodbcmodule.h"
 #include "cnxninfo.h"
+#include "npcontainer.h"
 
 #include "numpy/numpyconfig.h"
 #include <sql.h>
@@ -48,10 +49,38 @@ set_exception_modules(void)
     return result;
 }
 
+// pyodbc's Cursor_methods is static, so CursorType gets a copy of it with fetchdictarray appended.
+static int
+add_cursor_methods(void)
+{
+    // PyType_Ready reads tp_methods only once.
+    if (PyType_HasFeature(&CursorType, Py_TPFLAGS_READY)) {
+        return 0;
+    }
+    size_t count = 0;
+    while (CursorType.tp_methods[count].ml_name != NULL) {
+        count++;
+    }
+    // CursorType keeps pointers into the table until the process exits, so it is never freed.
+    PyMethodDef *methods = (PyMethodDef *)PyMem_RawCalloc(count + 2, sizeof(PyMethodDef));
+    if (methods == NULL) {
+        PyErr_NoMemory();
+        return -1;
+    }
+    memcpy(methods, CursorType.tp_methods, count * sizeof(PyMethodDef));
+    methods[count] = {"fetchdictarray", (PyCFunction)Cursor_fetchdictarray,
+                      METH_VARARGS | METH_KEYWORDS, fetchdictarray_doc};
+    CursorType.tp_methods = methods;
+    return 0;
+}
+
 PyMODINIT_FUNC
 PyInit__npyodbc(void)
 {
     set_type_names();
+    if (add_cursor_methods() < 0) {
+        return NULL;
+    }
     PyObject *mod = initialize_pyodbc();
     if (mod == NULL) {
         PyErr_SetString(PyExc_ImportError, "Error initializing pyodbc.");
