@@ -156,6 +156,25 @@ def test_different_bindings(cursor: npyodbc.Cursor):
     cursor.execute("insert into t2 values (?)", datetime.now())
 
 
+def test_fetchall_after_fetchdictarray(cursor: npyodbc.Cursor):
+    cursor.execute("create table t1(n int)")
+    cursor.execute("insert into t1 values (1), (2), (3), (4), (5)")
+
+    cursor.execute("select n from t1 order by n").fetchdictarray(1)
+
+    assert [row[0] for row in cursor.fetchall()] == [2, 3, 4, 5]
+
+
+def test_query_after_fetchdictarray(cursor: npyodbc.Cursor):
+    cursor.execute("create table t1(n int)")
+    cursor.execute("insert into t1 values (1), (2), (3), (4), (5)")
+    cursor.execute("select n from t1 order by n").fetchdictarray()
+
+    cursor.execute("select n from t1 order by n")
+
+    assert [row[0] for row in cursor.fetchall()] == [1, 2, 3, 4, 5]
+
+
 def test_drivers():
     p = npyodbc.drivers()
     assert isinstance(p, list)
