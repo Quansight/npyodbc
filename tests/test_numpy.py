@@ -119,7 +119,8 @@ def test_fetchdictarray_raises_like_fetchone(state):
         {},
     ]
 )
-def test_fetchdictarray(cursor, target_dtypes, values):
+@pytest.mark.parametrize("column_type", ["text", "varchar(100)"])
+def test_fetchdictarray(cursor, column_type, target_dtypes, values):
     """Test that fetchdictarray returns the expected values from the database.
 
     - Text is restricted to printable characters because that's tested separately.
@@ -130,13 +131,14 @@ def test_fetchdictarray(cursor, target_dtypes, values):
       store values larger than this in a REAL column, it gets converted to +/- inf.
     """
     cursor.execute('DROP TABLE IF EXISTS t1;')
-    cursor.execute('CREATE TABLE t1(a text, b int, c real);')
+    cursor.execute(f'CREATE TABLE t1(a {column_type}, b int, c real);')
 
     for value in values:
         cursor.execute('INSERT INTO t1 values(?,?,?);', *value)
 
+    # Without a size, a text column allocates 10,000 rows of 65,536 characters.
     inserted = cursor.execute('SELECT * from t1;').fetchdictarray(
-        target_dtypes=target_dtypes
+        len(values), target_dtypes=target_dtypes
     )
 
     expected = {col[0]: np.array(arr) for col, arr in zip(cursor.description, zip(*values))}
@@ -190,16 +192,18 @@ def test_fetchdictarray_unicode(cursor, target_dtypes):
         {},
     ]
 )
-def test_fetchdictarray_unicode_values(cursor, target_dtypes, values):
+@pytest.mark.parametrize("column_type", ["text", "varchar(100)"])
+def test_fetchdictarray_unicode_values(cursor, column_type, target_dtypes, values):
     """Test that fetchdictarray correctly handles arrays of unicode strings."""
     cursor.execute('DROP TABLE IF EXISTS t1;')
-    cursor.execute('CREATE TABLE t1(a text, b int);')
+    cursor.execute(f'CREATE TABLE t1(a {column_type}, b int);')
 
     for text, val in values:
         cursor.execute('INSERT INTO t1 values(?,?);', text, val)
 
     cursor.execute('SELECT * from t1;')
-    inserted = cursor.fetchdictarray(target_dtypes=target_dtypes)
+    # Without a size, a text column allocates 10,000 rows of 65,536 characters.
+    inserted = cursor.fetchdictarray(len(values), target_dtypes=target_dtypes)
 
     try:
         cursor.execute('SELECT * from t1;')
@@ -219,6 +223,24 @@ def test_fetchdictarray_unicode_values(cursor, target_dtypes, values):
 
     for key, value in expected.items():
         assert_array_equal(inserted[key], value)
+
+    cleanup(cursor)
+
+
+@pytest.mark.sqlite
+@pytest.mark.parametrize("target_dtypes", [{}, {'a': 'U'}, {'a': 'U20'}])
+@pytest.mark.parametrize("text", ["x" * 20, "é" * 20])
+def test_fetchdictarray_unicode_full_width(cursor, text, target_dtypes):
+    """Test that a string as long as its column is not truncated."""
+    cursor.execute('DROP TABLE IF EXISTS t1;')
+    cursor.execute('CREATE TABLE t1(a varchar(20));')
+    cursor.execute('INSERT INTO t1 values(?);', text)
+
+    inserted = cursor.execute('SELECT * from t1;').fetchdictarray(
+        target_dtypes=target_dtypes
+    )
+
+    assert_array_equal(inserted['a'], [text])
 
     cleanup(cursor)
 
