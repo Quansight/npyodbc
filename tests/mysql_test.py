@@ -126,6 +126,18 @@ def test_decimal(cursor: npyodbc.Cursor):
         assert v == value
 
 
+def test_decimal_fetchall_after_fetchdictarray(cursor: npyodbc.Cursor):
+    """Test that fetchall reads the decimals that fetchdictarray did not fetch."""
+    values = [Decimal("-1234.56"), Decimal("0"), Decimal("123456789.21"), None]
+    cursor.execute("create table t1(id int, col decimal(20,6))")
+    for i, value in enumerate(values):
+        cursor.execute("insert into t1 values (?, ?)", i, value)
+
+    cursor.execute("select col from t1 order by id").fetchdictarray(1)
+
+    assert [row[0] for row in cursor.fetchall()] == values[1:]
+
+
 def test_multiple_bindings(cursor: npyodbc.Cursor):
     "More than one bind and select on a cursor"
     cursor.execute("create table t1(n int)")
@@ -142,6 +154,25 @@ def test_different_bindings(cursor: npyodbc.Cursor):
     cursor.execute("create table t2(d datetime)")
     cursor.execute("insert into t1 values (?)", 1)
     cursor.execute("insert into t2 values (?)", datetime.now())
+
+
+def test_fetchall_after_fetchdictarray(cursor: npyodbc.Cursor):
+    cursor.execute("create table t1(n int)")
+    cursor.execute("insert into t1 values (1), (2), (3), (4), (5)")
+
+    cursor.execute("select n from t1 order by n").fetchdictarray(1)
+
+    assert [row[0] for row in cursor.fetchall()] == [2, 3, 4, 5]
+
+
+def test_query_after_fetchdictarray(cursor: npyodbc.Cursor):
+    cursor.execute("create table t1(n int)")
+    cursor.execute("insert into t1 values (1), (2), (3), (4), (5)")
+    cursor.execute("select n from t1 order by n").fetchdictarray()
+
+    cursor.execute("select n from t1 order by n")
+
+    assert [row[0] for row in cursor.fetchall()] == [1, 2, 3, 4, 5]
 
 
 def test_drivers():

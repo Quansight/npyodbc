@@ -133,6 +133,18 @@ def test_non_numeric_float(cursor: npyodbc.Cursor):
             cursor.execute("insert into t1 values (?)", input)
 
 
+def test_decimal_fetchall_after_fetchdictarray(cursor: npyodbc.Cursor):
+    """Test that fetchall reads the decimals that fetchdictarray did not fetch."""
+    values = [Decimal("-1234.56"), Decimal("0"), Decimal("123456789.21"), None]
+    cursor.execute("create table t1(id int, col decimal(20,6))")
+    for i, value in enumerate(values):
+        cursor.execute("insert into t1 values (?, ?)", i, value)
+
+    cursor.execute("select col from t1 order by id").fetchdictarray(1)
+
+    assert [row[0] for row in cursor.fetchall()] == values[1:]
+
+
 def test_drivers():
     p = npyodbc.drivers()
     assert isinstance(p, list)

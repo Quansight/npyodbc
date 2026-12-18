@@ -1,7 +1,7 @@
 project(
   'pyodbc',
   'cpp',
-  version : '5.3.0',
+  version : '5.4.0',
 )
 
 python = import('python').find_installation()

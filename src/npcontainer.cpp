@@ -596,8 +596,9 @@ struct fetch_status {
 
     /* old stmtattr to restore on destruction */
     SQLHSTMT hstmt_;
-    SQLULEN old_row_bind_type_;
-    SQLULEN old_row_array_size_;
+    /* some drivers write only 4 of the 8 bytes */
+    SQLULEN old_row_bind_type_ = 0;
+    SQLULEN old_row_array_size_ = 0;
     SQLULEN *old_rows_fetched_ptr_;
 };
 
