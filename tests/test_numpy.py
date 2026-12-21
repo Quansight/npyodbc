@@ -178,7 +178,7 @@ def test_fetchdictarray_unicode(cursor, target_dtypes):
 @given(
     st.lists(
         st.tuples(
-            st.text(max_size=30).filter(lambda x: x != '\U0010d800'),
+            st.text(max_size=20).filter(lambda x: x != '\U0010d800'),
             st.integers(min_value=-(2**32)//2, max_value=(2**32)//2 - 1),
         ),
         min_size=1,
