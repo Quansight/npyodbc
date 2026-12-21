@@ -1,8 +1,8 @@
 [wrap-git]
 directory = pyodbc
 url = https://github.com/mkleehammer/pyodbc.git
-# 5.4.0
-revision = 56ae3c834647cd127f0d1c235215a40da31cd0fe
+# 5.5.0
+revision = ced039c8927e56817cdb63da50c96820c0c350a0
 depth = 1
 patch_directory = pyodbc
 diff_files = patches/pyproject.patch, patches/pyodbcmodule.patch
